@@ -8,6 +8,7 @@ Mobile-first creator studio for planning Bible stories, prayers and inspirationa
 - English, Hindi and Chhattisgarhi narration templates
 - Browser speech preview (device voice availability varies; Chhattisgarhi currently uses a Hindi voice where supported)
 - Copy and download storyboard
+- Download narration text, subtitle (.srt) file, and scene-by-scene visual prompts
 - Web-app manifest
 
 ## Limitations
