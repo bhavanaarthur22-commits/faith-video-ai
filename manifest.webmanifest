@@ -1,0 +1,9 @@
+{
+  "name": "FAITH VIDEO AI",
+  "short_name": "Faith Video AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f3eb",
+  "theme_color": "#172b36",
+  "description": "A creative studio for Bible stories, prayers and inspirational video storyboards."
+}
