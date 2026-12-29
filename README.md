@@ -12,7 +12,10 @@ Mobile-first creator studio for planning Bible stories, prayers and inspirationa
 - Web-app manifest
 
 ## Limitations
-This is a storyboard and narration-planning prototype, not a full AI video generator. It does not generate video footage, MP4 files or publish to YouTube. AI generation requires external services and secure server-side integrations. Never place API secrets in public front-end code.
+
+Browser-based video maker: upload your own images, add an optional audio file, then preview and export a vertical WebM video. Browser support varies; MP4 and automatic AI footage generation are not included.
+
+The site includes a browser-based video maker that combines user-provided images, titles, Bible references and optional audio into a downloadable vertical WebM video where supported by the browser. It does not generate AI images or footage, create MP4 files, or publish to YouTube. Automatic AI generation requires external services and secure server-side integrations. Never place API secrets in public front-end code.
 
 ## Cloudflare Pages deployment
 1. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git.
