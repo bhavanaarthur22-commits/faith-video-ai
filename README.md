@@ -21,3 +21,6 @@ This is a storyboard and narration-planning prototype, not a full AI video gener
 4. Deploy. Cloudflare will provide a `*.pages.dev` URL.
 
 Before publishing, verify Bible translation permissions, use licensed/original media and follow YouTube synthetic-content disclosure requirements.
+
+## Current deployment note
+The latest source includes one narration download button, one subtitle export button, and one visual-prompt export button. Cloudflare must deploy the latest `main` commit for these changes to appear publicly.
