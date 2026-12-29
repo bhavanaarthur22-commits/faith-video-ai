@@ -18,6 +18,14 @@
 <p class="small">Create a real vertical video from your own photos, captions and an optional narration/music file. Files stay on your device. Use only images and audio you own or have permission to use.</p>
 <label for="sceneImages">Add scene images (choose 3–8 photos)</label>
 <input id="sceneImages" type="file" accept="image/*" multiple style="width:100%;padding:10px;border:1px solid #d9d4ca;border-radius:11px;background:#fff">
+<div class="row">
+<div><label for="videoLang">Video narration language</label><select id="videoLang" onchange="prepareVideoNarration()"><option value="en">English</option><option value="hi">हिंदी</option><option value="cg">छत्तीसगढ़ी</option></select></div>
+<div><label for="videoDuration">Video duration</label><select id="videoDuration"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option></select></div>
+</div>
+<label for="videoNarration">Narration script</label>
+<textarea id="videoNarration" style="width:100%;min-height:110px;border:1px solid #d9d4ca;border-radius:11px;padding:12px;font:inherit" placeholder="Choose a language to prepare your narration."></textarea>
+<div class="actions"><button class="secondary" onclick="prepareVideoNarration()">Prepare narration</button><button class="secondary" onclick="listenVideoNarration()">▶ Listen to voice</button><button class="secondary" onclick="downloadVideoNarration()">Download narration text</button></div>
+<p class="small">Voice preview uses voices available on your phone. To include narration in the exported video, download or record an audio file and add it in the audio upload above. Chhattisgarhi voice availability depends on your device; Hindi voice is used as a fallback.</p>
 <label for="audioTrack">Add narration or background music (optional)</label>
 <input id="audioTrack" type="file" accept="audio/*" style="width:100%;padding:10px;border:1px solid #d9d4ca;border-radius:11px;background:#fff">
 <div class="row">
@@ -90,13 +98,41 @@ function drawScene(index){
  if(verse){ctx.font='30px sans-serif';ctx.fillStyle='#f1d9a6';ctx.fillText(verse,W/2,y+18)}
  ctx.font='26px sans-serif';ctx.fillStyle='#fff';ctx.fillText('FAITH VIDEO AI',W/2,H-70);
 }
-function previewVideo(){if(previewTimer)clearInterval(previewTimer);const count=Math.max(1,sceneImages.length||3);let i=0;drawScene(0);previewTimer=setInterval(()=>{i=(i+1)%count;drawScene(i)},2500);document.getElementById('videoStatus').textContent='Previewing scenes. Tap Create video to export.'}
+function prepareVideoNarration(){
+ const lang=document.getElementById('videoLang').value;
+ const topic=document.getElementById('videoTitle').value.trim()||document.getElementById('topic').value.trim()||'Jesus — The Light of the World';
+ const verse=document.getElementById('verseRef').value.trim();
+ const scripts={
+ en:'Today we reflect on '+topic+'. '+(verse?'Our Bible reference is '+verse+'. ':'')+'Jesus reminds us that light gives hope, guides our steps and helps us walk in love. May faith strengthen your heart, may hope brighten your day, and may God’s peace remain with you. Amen.',
+ hi:'आज हम '+topic+' पर मनन करते हैं। '+(verse?'हमारा बाइबल संदर्भ '+verse+' है। ':'')+'यीशु हमें याद दिलाते हैं कि ज्योति आशा देती है, हमारा मार्ग दिखाती है और प्रेम में चलना सिखाती है। विश्वास आपके हृदय को मजबूत करे, आशा आपके दिन को उज्ज्वल करे और परमेश्वर की शांति आपके साथ रहे। आमीन।',
+ cg:'आज हमन '+topic+' ऊपर मनन करत हन। '+(verse?'हमर बाइबल संदर्भ '+verse+' आय। ':'')+'यीसू हमला बताथें कि अंजोर हमला आस देथे, हमर रद्दा देखाथे अउ मया के रद्दा मं चलना सिखाथे। बिसवास तुंहर हिरदे ला मजबूत करय, आस तुंहर दिन ला उज्जर करय अउ परमेसर के शांति तुंहर संग रहय। आमीन।'
+ };
+ document.getElementById('videoNarration').value=scripts[lang];
+ document.getElementById('videoStatus').textContent='Narration prepared in '+({en:'English',hi:'Hindi',cg:'Chhattisgarhi'}[lang])+'.';
+}
+function listenVideoNarration(){
+ const text=document.getElementById('videoNarration').value.trim();
+ if(!text){prepareVideoNarration()}
+ const value=document.getElementById('videoNarration').value.trim();
+ if(!('speechSynthesis'in window)){document.getElementById('videoStatus').textContent='Voice preview is not supported on this browser.';return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(value),lang=document.getElementById('videoLang').value;
+ u.lang=lang==='en'?'en-IN':'hi-IN';u.rate=.92;
+ u.onstart=()=>document.getElementById('videoStatus').textContent='Playing narration preview…';
+ u.onend=()=>document.getElementById('videoStatus').textContent='Narration preview finished.';
+ speechSynthesis.speak(u);
+}
+function downloadVideoNarration(){
+ const value=document.getElementById('videoNarration').value.trim();
+ if(!value){prepareVideoNarration()}
+ saveTextFile('faith-video-ai-'+document.getElementById('videoLang').value+'-narration.txt',document.getElementById('videoNarration').value);
+}
+function previewVideo(){if(previewTimer)clearInterval(previewTimer);const count=Math.max(1,sceneImages.length||3),sceneMs=Math.max(4000,Math.floor(Number(document.getElementById('videoDuration').value||45)*1000/count));let i=0;drawScene(0);previewTimer=setInterval(()=>{i=(i+1)%count;drawScene(i)},sceneMs);document.getElementById('videoStatus').textContent='Previewing scenes. Tap Create video to export.'}
 async function exportVideo(){
  if(!window.MediaRecorder||!canvas.captureStream){document.getElementById('videoStatus').textContent='Video recording is not supported in this browser. Try Chrome on Android.';return}
  if(previewTimer){clearInterval(previewTimer);previewTimer=null}
  const btns=document.querySelectorAll('#videoStudio button');btns.forEach(b=>b.disabled=true);
  try{
-  const count=Math.max(1,sceneImages.length||3),sceneMs=4000,videoStream=canvas.captureStream(24),tracks=[...videoStream.getVideoTracks()];
+  const count=Math.max(1,sceneImages.length||3),targetMs=Number(document.getElementById('videoDuration').value||45)*1000,sceneMs=Math.max(4000,Math.floor(targetMs/count)),videoStream=canvas.captureStream(24),tracks=[...videoStream.getVideoTracks()];
   let audioElement=null,audioStream=null;
   if(audioUrl){
    audioElement=new Audio(audioUrl);audioElement.preload='auto';await new Promise((resolve,reject)=>{audioElement.oncanplaythrough=resolve;audioElement.onerror=reject;audioElement.load()});
