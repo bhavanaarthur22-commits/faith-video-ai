@@ -12,26 +12,106 @@
 <section class="panel"><h2>What can you create?</h2><div class="grid"><div class="tile">✝ Jesus videos<span>Hope, compassion and Gospel themes</span></div><div class="tile">▤ Bible stories<span>Scripture-based story outlines</span></div><div class="tile">♡ Prayer videos<span>Guided prayer and reflection</span></div><div class="tile">☀ Daily inspiration<span>Encouraging messages and verses</span></div></div></section>
 <section class="panel"><h2>1. Create your video plan</h2><label for="topic">Your idea or Bible verse</label><textarea id="topic" placeholder="Example: Jesus calms the storm — Mark 4:35–41"></textarea><div class="row"><div><label for="kind">Video type</label><select id="kind"><option>Jesus-themed inspirational video</option><option>Bible story</option><option>Bible verse reflection</option><option>Prayer video</option><option>Daily encouragement</option></select></div><div><label for="lang">Language</label><select id="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="cg">Chhattisgarhi</option></select></div></div><div class="row"><div><label for="length">Video format</label><select id="length"><option value="short">Short Reel / YouTube Short (30–60 sec)</option><option value="long">YouTube video (2–3 min)</option></select></div><div><label for="tone">Style</label><select id="tone"><option value="hope">Hopeful and uplifting</option><option value="peace">Peaceful and prayerful</option><option value="story">Dramatic Bible storytelling</option><option value="teach">Simple teaching</option></select></div></div><button class="primary" onclick="makeScript()">Create my storyboard</button><p class="small">This first version creates a storyboard from built-in templates. It does not yet generate finished AI video footage or MP4 files.</p></section>
 <section class="panel" id="resultPanel" hidden><h2>2. Your storyboard</h2><div id="result" class="output"></div><div class="actions"><button class="secondary" onclick="copyScript()">Copy storyboard</button><button class="secondary" onclick="downloadScript()">Download script</button><button class="secondary" onclick="downloadNarration()">Download narration</button><button class="secondary" onclick="speakScript()">▶ Listen to narration</button><button class="secondary" onclick="stopSpeech()">Stop voice</button><button class="secondary" onclick="downloadSubtitles()">Download subtitles (.srt)</button><button class="secondary" onclick="downloadVisualPrompts()">Download visual prompts</button></div><div id="voiceStatus" class="status" aria-live="polite"></div></section>
-<section class="panel"><h2>3. Production roadmap</h2><div class="notice"><b>Planned next features:</b> AI script writing, generated visuals, multilingual voiceovers, licensed/original music, subtitles and MP4 export. These require external services and secure server-side API credentials. Never put secret API keys in this public website.</div></section>
+
+<section class="panel" id="videoStudio">
+<h2>3. Make your video</h2>
+<p class="small">Create a real vertical video from your own photos, captions and an optional narration/music file. Files stay on your device. Use only images and audio you own or have permission to use.</p>
+<label for="sceneImages">Add scene images (choose 3–8 photos)</label>
+<input id="sceneImages" type="file" accept="image/*" multiple style="width:100%;padding:10px;border:1px solid #d9d4ca;border-radius:11px;background:#fff">
+<label for="audioTrack">Add narration or background music (optional)</label>
+<input id="audioTrack" type="file" accept="audio/*" style="width:100%;padding:10px;border:1px solid #d9d4ca;border-radius:11px;background:#fff">
+<div class="row">
+<div><label for="videoTitle">Video title</label><input id="videoTitle" type="text" placeholder="Jesus — The Light of the World" style="width:100%;padding:12px;border:1px solid #d9d4ca;border-radius:11px;font:inherit"></div>
+<div><label for="verseRef">Bible reference (optional)</label><input id="verseRef" type="text" placeholder="John 8:12" style="width:100%;padding:12px;border:1px solid #d9d4ca;border-radius:11px;font:inherit"></div>
+</div>
+<canvas id="videoCanvas" width="720" height="1280" style="display:block;width:min(100%,320px);height:auto;margin:14px auto;background:#172b36;border-radius:14px"></canvas>
+<div class="actions"><button class="secondary" onclick="previewVideo()">Preview scenes</button><button class="primary" style="width:auto;margin:0" onclick="exportVideo()">Create video (WebM)</button></div>
+<div id="videoStatus" class="status" aria-live="polite"></div>
+<p class="small">Free browser export creates a vertical WebM video. MP4 conversion and automatic AI-generated images/footage are not included yet. On some phones, video recording may require Chrome and available device storage.</p>
+</section>
+<section class="panel"><h2>4. Production roadmap</h2><div class="notice"><b>Planned next features:</b> AI script writing, generated visuals, multilingual voiceovers, licensed/original music, subtitles and MP4 export. These require external services and secure server-side API credentials. Never put secret API keys in this public website.</div></section>
 <div class="footer">FAITH VIDEO AI · Independent creative project<br>Check Bible translation permissions, music licences and YouTube synthetic-content disclosure before publishing.</div>
 </main>
 <script>
-let current='',narration='';
+let current='', narration='', sceneFiles=[], sceneImages=[], audioUrl='', previewTimer=null;
 const T={
 en:{intro:'Today’s message',hope:'May this message remind us that faith, hope and love can guide us through difficult moments.',peace:'Let us become still, take a quiet breath and bring our worries to God in prayer.',story:'Imagine the scene described in this Bible passage. Notice the people, the setting and the lesson of faith it offers.',teach:'This passage invites us to reflect on what faith looks like in our everyday choices.',close:'May you carry this message of faith, hope and love into your day. Amen.',visual:['A peaceful sunrise over a quiet landscape','A respectful cinematic scene inspired by the Bible passage','A person pausing in prayer and reflection','Warm light falling across an open Bible','A gentle closing scene with the verse reference']},
 hi:{intro:'आज का संदेश',hope:'यह संदेश हमें याद दिलाता है कि विश्वास, आशा और प्रेम कठिन समय में हमारा मार्गदर्शन कर सकते हैं।',peace:'आइए, कुछ पल शांत रहें और प्रार्थना में अपनी चिंताएँ परमेश्वर को सौंपें।',story:'इस बाइबल प्रसंग के दृश्य की कल्पना कीजिए और विश्वास की सीख पर ध्यान दीजिए।',teach:'यह वचन हमें सोचने के लिए आमंत्रित करता है कि रोज़मर्रा के जीवन में विश्वास कैसे दिखाई देता है।',close:'विश्वास, आशा और प्रेम का यह संदेश अपने दिन में साथ लेकर चलें। आमीन।',visual:['शांत वातावरण में उगता हुआ सूरज','बाइबल प्रसंग से प्रेरित सम्मानपूर्ण दृश्य','प्रार्थना और मनन करता हुआ व्यक्ति','खुली बाइबल पर पड़ती सुनहरी रोशनी','वचन संदर्भ के साथ शांत अंतिम दृश्य']},
-cg:{intro:'आज के संदेश',hope:'ये संदेश हमला याद करवाथे कि बिसवास, आस अउ मया कठिन बखत मं हमर रद्दा दिखा सकथे।',peace:'आवव, थोरकुन शांत होवय अउ पराथना मं अपन चिंता परमेसर ला सौंप देवय।',story:'ए बाइबल के घटना के दृश्य के कल्पना करव अउ बिसवास के सीख ऊपर ध्यान देवव।',teach:'ये वचन हमला सोचाय बर कहिथे कि रोज के जिनगी मं बिसवास कइसे दिखथे।',close:'बिसवास, आस अउ मया के ए संदेश ला अपन दिन मं संग रखव। आमीन।',visual:['शांत जगह मं उगते सुरुज के दृश्य','बाइबल के घटना ले प्रेरित सम्मानजनक दृश्य','पराथना अउ मनन करत एक झन मनखे','खुले बाइबल ऊपर पड़त सुनहरा अंजोर','वचन के संदर्भ संग शांत आखिरी दृश्य']}};
-function makeScript(){let topic=document.getElementById('topic').value.trim();if(!topic){alert('Please enter a Bible verse or video idea first.');return}let lang=document.getElementById('lang').value,kind=document.getElementById('kind').value,len=document.getElementById('length').value,tone=document.getElementById('tone').value,t=T[lang],n=len==='short'?3:5;let lines='FAITH VIDEO AI — VIDEO STORYBOARD\n\nIDEA: '+topic+'\nTYPE: '+kind+'\nFORMAT: '+(len==='short'?'30–60 seconds':'2–3 minutes')+'\n\nNARRATION\n'+t.intro+': '+topic+'.\n'+t[tone]+'\n'+t.close+'\n\nSCENE PLAN\n';for(let i=0;i<n;i++)lines+='\nScene '+(i+1)+': '+t.visual[i]+'\nVisual direction: Respectful cinematic imagery, warm natural lighting.\nOn-screen text: '+(i===0?topic:i===n-1?t.close:'Faith · Hope · Love')+'\n';lines+='\nPRODUCTION CHECKLIST\n□ Verify Bible verse wording and translation.\n□ Use original or properly licensed music and images.\n□ Add readable subtitles.\n□ Review YouTube disclosure requirements for realistic synthetic content.\n';current=lines;narration=t.intro+'. '+topic+'. '+t[tone]+' '+t.close;document.getElementById('result').textContent=lines;document.getElementById('resultPanel').hidden=false;document.getElementById('voiceStatus').textContent='';document.getElementById('resultPanel').scrollIntoView({behavior:'smooth'})}
-function copyScript(){navigator.clipboard?.writeText(current).then(()=>alert('Storyboard copied.')).catch(()=>alert('Please select and copy the storyboard text.'))}
-function downloadScript(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([current],{type:'text/plain;charset=utf-8'}));a.download='faith-video-ai-storyboard.txt';a.click();URL.revokeObjectURL(a.href)}
-function saveTextFile(name,txt){let a=document.createElement('a');let url=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function downloadNarration(){if(!narration){alert('Create a storyboard first.');return}saveTextFile('faith-video-ai-narration.txt',narration)}
-function downloadSubtitles(){if(!narration){alert('Create a storyboard first.');return}let parts=narration.match(/[^.!?।]+[.!?।]?/g)||[narration],sec=0,out=[];const stamp=x=>{let h=String(Math.floor(x/3600)).padStart(2,'0'),m=String(Math.floor(x%3600/60)).padStart(2,'0'),s=String(x%60).padStart(2,'0');return h+':'+m+':'+s+',000'};parts.forEach((p,i)=>{let start=sec,end=sec+Math.max(3,Math.ceil(p.trim().split(/\\s+/).length/2.5));out.push((i+1)+'\\n'+stamp(start)+' --> '+stamp(end)+'\\n'+p.trim()) ;sec=end});saveTextFile('faith-video-ai-subtitles.srt',out.join('\\n\\n'))}
-function downloadVisualPrompts(){if(!current){alert('Create a storyboard first.');return}let lang=document.getElementById('lang').value,t=T[lang],topic=document.getElementById('topic').value.trim(),n=document.getElementById('length').value==='short'?3:5,ratio=n===3?'vertical 9:16':'landscape 16:9';let out='FAITH VIDEO AI — VISUAL PROMPT PACK\\nTopic: '+topic+'\\nFormat: '+ratio+'\\n\\n';for(let i=0;i<n;i++)out+='SCENE '+(i+1)+'\\n'+t.visual[i]+'. Respectful cinematic biblical inspiration, natural lighting, consistent setting and characters, no logos or watermarks.\\n\\n';out+='Use these prompts with a separate image/video tool. This website does not generate footage yet.\\n';saveTextFile('faith-video-ai-visual-prompts.txt',out)}
-function speakScript(){if(!narration)return;if(!('speechSynthesis'in window)){document.getElementById('voiceStatus').textContent='Voice playback is not supported.';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(narration),l=document.getElementById('lang').value;u.lang=l==='en'?'en-IN':'hi-IN';u.onstart=()=>document.getElementById('voiceStatus').textContent='Playing browser voice preview. Chhattisgarhi uses an available Hindi voice where supported.';u.onend=()=>document.getElementById('voiceStatus').textContent='Voice preview finished.';speechSynthesis.speak(u)}
+cg:{intro:'आज के संदेश',hope:'ये संदेश हमला याद करवाथे कि बिसवास, आस अउ मया कठिन बखत मं हमर रद्दा दिखा सकथे।',peace:'आवव, थोरकुन शांत होवय अउ पराथना मं अपन चिंता परमेसर ला सौंप देवय।',story:'ए बाइबल के घटना के दृश्य के कल्पना करव अउ बिसवास के सीख ऊपर ध्यान देवव।',teach:'ये वचन हमला सोचाय बर कहिथे कि रोज के जिनगी मं बिसवास कइसे दिखथे।',close:'बिसवास, आस अउ मया के ए संदेश ला अपन दिन मं संग रखव। आमीन।',visual:['शांत जगह मं उगते सुरुज के दृश्य','बाइबल के घटना ले प्रेरित सम्मानजनक दृश्य','पराथना अउ मनन करत एक झन मनखे','खुले बाइबल ऊपर पड़त सुनहरा अंजोर','वचन के संदर्भ संग शांत आखिरी दृश्य']}
+};
+function makeScript(){
+ const topic=document.getElementById('topic').value.trim(); if(!topic){alert('Please enter a Bible verse or video idea first.');return}
+ const lang=document.getElementById('lang').value,kind=document.getElementById('kind').value,len=document.getElementById('length').value,tone=document.getElementById('tone').value,t=T[lang],n=len==='short'?3:5;
+ let lines='FAITH VIDEO AI — VIDEO STORYBOARD\n\nIDEA: '+topic+'\nTYPE: '+kind+'\nFORMAT: '+(len==='short'?'30–60 seconds':'2–3 minutes')+'\n\nNARRATION\n'+t.intro+': '+topic+'.\n'+t[tone]+'\n'+t.close+'\n\nSCENE PLAN\n';
+ for(let i=0;i<n;i++) lines+='\nScene '+(i+1)+': '+t.visual[i]+'\nVisual direction: Respectful cinematic imagery, warm natural lighting.\nOn-screen text: '+(i===0?topic:i===n-1?t.close:'Faith · Hope · Love')+'\n';
+ lines+='\nPRODUCTION CHECKLIST\n□ Verify Bible verse wording and translation.\n□ Use original or properly licensed music and images.\n□ Add readable subtitles.\n□ Review YouTube disclosure requirements for realistic synthetic content.\n';
+ current=lines; narration=t.intro+'. '+topic+'. '+t[tone]+' '+t.close;
+ document.getElementById('result').textContent=lines;document.getElementById('resultPanel').hidden=false;document.getElementById('voiceStatus').textContent='';document.getElementById('resultPanel').scrollIntoView({behavior:'smooth'});
+}
+function saveTextFile(name,txt){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+function copyScript(){if(!current)return;navigator.clipboard?.writeText(current).then(()=>alert('Storyboard copied.')).catch(()=>alert('Clipboard access is unavailable.'))}
+function downloadScript(){if(current)saveTextFile('faith-video-ai-storyboard.txt',current)}
+function downloadNarration(){if(narration)saveTextFile('faith-video-ai-narration.txt',narration);else alert('Create a storyboard first.')}
+function downloadSubtitles(){
+ if(!narration){alert('Create a storyboard first.');return}
+ const parts=narration.match(/[^.!?।]+[.!?।]?/g)||[narration];let sec=0,out=[];
+ const stamp=x=>String(Math.floor(x/3600)).padStart(2,'0')+':'+String(Math.floor(x%3600/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+',000';
+ parts.forEach((p,i)=>{const start=sec,end=sec+Math.max(3,Math.ceil(p.trim().split(/\s+/).length/2.5));out.push((i+1)+'\n'+stamp(start)+' --> '+stamp(end)+'\n'+p.trim());sec=end});
+ saveTextFile('faith-video-ai-subtitles.srt',out.join('\n\n'));
+}
+function downloadVisualPrompts(){
+ if(!current){alert('Create a storyboard first.');return}
+ const lang=document.getElementById('lang').value,t=T[lang],topic=document.getElementById('topic').value.trim(),n=document.getElementById('length').value==='short'?3:5;
+ let out='FAITH VIDEO AI — VISUAL PROMPT PACK\nTopic: '+topic+'\nStyle: respectful cinematic biblical inspiration; natural light; vertical 9:16 composition for short video.\n\n';
+ for(let i=0;i<n;i++)out+='SCENE '+(i+1)+'\n'+t.visual[i]+'. Create a respectful cinematic visual inspired by: '+topic+'. Keep character and setting continuity. Avoid anachronisms, logos and watermarks.\nCamera: gentle cinematic movement.\n\n';
+ out+='These prompts are for a separate image/video generation service; this website does not generate media yet. Review visuals before publishing.\n';saveTextFile('faith-video-ai-visual-prompts.txt',out);
+}
+function speakScript(){
+ if(!narration)return;if(!('speechSynthesis'in window)){document.getElementById('voiceStatus').textContent='Voice playback is not supported.';return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(narration),l=document.getElementById('lang').value;u.lang=l==='en'?'en-IN':'hi-IN';
+ u.onstart=()=>document.getElementById('voiceStatus').textContent='Playing browser voice preview. Chhattisgarhi uses an available Hindi voice where supported.';
+ u.onend=()=>document.getElementById('voiceStatus').textContent='Voice preview finished.';speechSynthesis.speak(u);
+}
 function stopSpeech(){if('speechSynthesis'in window)speechSynthesis.cancel();document.getElementById('voiceStatus').textContent='Voice stopped.'}
-function saveTextFile(name,txt){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function downloadSubtitles(){if(!narration){alert('Create a storyboard first.');return}let parts=narration.match(/[^.!?।]+[.!?।]?/g)||[narration],sec=0,out=[];let stamp=x=>{let h=String(Math.floor(x/3600)).padStart(2,'0'),m=String(Math.floor(x%3600/60)).padStart(2,'0'),s=String(x%60).padStart(2,'0');return h+':'+m+':'+s+',000'};parts.forEach((p,i)=>{let start=sec,end=sec+Math.max(3,Math.ceil(p.trim().split(/\\s+/).length/2.5));out.push((i+1)+'\\n'+stamp(start)+' --> '+stamp(end)+'\\n'+p.trim()+'\\n');sec=end});saveTextFile('faith-video-ai-subtitles.srt',out.join('\\n'))}
-function downloadVisualPrompts(){if(!current){alert('Create a storyboard first.');return}let lang=document.getElementById('lang').value,t=T[lang],topic=document.getElementById('topic').value.trim(),n=document.getElementById('length').value==='short'?3:5;let out='FAITH VIDEO AI — VISUAL PROMPT PACK\\nTopic: '+topic+'\\nStyle: respectful cinematic biblical inspiration; natural light; vertical 9:16 composition for short video.\\n\\n';for(let i=0;i<n;i++)out+='SCENE '+(i+1)+'\\n'+t.visual[i]+'. Create a respectful cinematic visual inspired by: '+topic+'. Keep character and setting continuity. Avoid anachronisms, logos and watermarks.\\nCamera: gentle cinematic movement.\\n\\n';out+='These prompts are for a separate image/video generation service; this website does not generate media yet. Review visuals before publishing.\\n';saveTextFile('faith-video-ai-visual-prompts.txt',out)}
-
+const canvas=document.getElementById('videoCanvas'),ctx=canvas.getContext('2d');
+function loadScenes(files){return Promise.all(files.map(file=>new Promise(resolve=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>resolve({img,url});img.onerror=()=>resolve(null);img.src=url;}))).then(a=>a.filter(Boolean))}
+document.getElementById('sceneImages').addEventListener('change',async e=>{sceneFiles=Array.from(e.target.files||[]).slice(0,8);sceneImages.forEach(x=>URL.revokeObjectURL(x.url));sceneImages=await loadScenes(sceneFiles);document.getElementById('videoStatus').textContent=sceneImages.length+' scene image(s) ready.';drawScene(0)});
+document.getElementById('audioTrack').addEventListener('change',e=>{if(audioUrl)URL.revokeObjectURL(audioUrl);const f=e.target.files&&e.target.files[0];audioUrl=f?URL.createObjectURL(f):'';document.getElementById('videoStatus').textContent=f?'Audio track selected: '+f.name:'No audio track selected.'});
+function wrapText(text,maxWidth){const words=(text||'').split(/\s+/),lines=[];let line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=w}else line=test}if(line)lines.push(line);return lines}
+function drawScene(index){
+ const W=canvas.width,H=canvas.height;ctx.fillStyle='#172b36';ctx.fillRect(0,0,W,H);
+ const item=sceneImages.length?sceneImages[index%sceneImages.length]:null;
+ if(item){const iw=item.img.width,ih=item.img.height,scale=Math.max(W/iw,H/ih),sw=W/scale,sh=H/scale;ctx.drawImage(item.img,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H)}
+ else {const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#183541');g.addColorStop(1,'#7a6848');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#e7d5ae';ctx.font='bold 44px sans-serif';ctx.textAlign='center';ctx.fillText('FAITH  •  HOPE  •  LOVE',W/2,H/2)}
+ const overlay=ctx.createLinearGradient(0,H*.48,0,H);overlay.addColorStop(0,'rgba(0,0,0,0)');overlay.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=overlay;ctx.fillRect(0,0,W,H);
+ const title=document.getElementById('videoTitle').value.trim()||document.getElementById('topic').value.trim()||'A message of hope',verse=document.getElementById('verseRef').value.trim();
+ ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 48px sans-serif';let y=H*.70;
+ wrapText(title, W-90).slice(0,3).forEach(line=>{ctx.fillText(line,W/2,y);y+=60});
+ if(verse){ctx.font='30px sans-serif';ctx.fillStyle='#f1d9a6';ctx.fillText(verse,W/2,y+18)}
+ ctx.font='26px sans-serif';ctx.fillStyle='#fff';ctx.fillText('FAITH VIDEO AI',W/2,H-70);
+}
+function previewVideo(){if(previewTimer)clearInterval(previewTimer);const count=Math.max(1,sceneImages.length||3);let i=0;drawScene(0);previewTimer=setInterval(()=>{i=(i+1)%count;drawScene(i)},2500);document.getElementById('videoStatus').textContent='Previewing scenes. Tap Create video to export.'}
+async function exportVideo(){
+ if(!window.MediaRecorder||!canvas.captureStream){document.getElementById('videoStatus').textContent='Video recording is not supported in this browser. Try Chrome on Android.';return}
+ if(previewTimer){clearInterval(previewTimer);previewTimer=null}
+ const btns=document.querySelectorAll('#videoStudio button');btns.forEach(b=>b.disabled=true);
+ try{
+  const count=Math.max(1,sceneImages.length||3),sceneMs=4000,videoStream=canvas.captureStream(24),tracks=[...videoStream.getVideoTracks()];
+  let audioElement=null,audioStream=null;
+  if(audioUrl){
+   audioElement=new Audio(audioUrl);audioElement.preload='auto';await new Promise((resolve,reject)=>{audioElement.oncanplaythrough=resolve;audioElement.onerror=reject;audioElement.load()});
+   const capture=audioElement.captureStream||audioElement.mozCaptureStream;
+   if(capture){audioStream=capture.call(audioElement);audioStream.getAudioTracks().forEach(t=>tracks.push(t))}
+  }
+  const combined=new MediaStream(tracks),mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const recorder=new MediaRecorder(combined,mime?{mimeType:mime}:undefined),chunks=[];
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const duration=Math.max(count*sceneMs,audioElement&&Number.isFinite(audioElement.duration)?audioElement.duration*1000:0);
+  const started=Date.now();let last=-1;
+  const timer=setInterval(()=>{const elapsed=Date.now()-started,idx=Math.min(count-1,Math.floor(elapsed/sceneMs));if(idx!==last){drawScene(idx);last=idx}if(elapsed>=duration){clearInterval(timer);recorder.stop();}},100);
+  recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='faith-video-ai-'+Date.now()+'.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);if(audioElement){audioElement.pause();audioElement.src=''}videoStream.getTracks().forEach(t=>t.stop());if(audioStream)audioStream.getTracks().forEach(t=>t.stop());document.getElementById('videoStatus').textContent='Video exported. Check your Downloads folder. If you selected audio, it was included where your browser supports audio capture.';btns.forEach(b=>b.disabled=false)};
+  drawScene(0);recorder.start();if(audioElement){try{await audioElement.play()}catch(e){document.getElementById('videoStatus').textContent='Video is recording; audio playback was blocked. Try again after tapping the page.'}}
+  document.getElementById('videoStatus').textContent='Recording video scenes… please keep this page open.';
+ }catch(err){document.getElementById('videoStatus').textContent='Could not export on this browser: '+err.message+'. Try Chrome and select fewer/lower-resolution images.';btns.forEach(b=>b.disabled=false)}
+}
 </script></body></html>
