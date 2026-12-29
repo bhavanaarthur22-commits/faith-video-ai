@@ -35,9 +35,9 @@
 <canvas id="videoCanvas" width="720" height="1280" style="display:block;width:min(100%,320px);height:auto;margin:14px auto;background:#172b36;border-radius:14px"></canvas>
 <div class="actions"><button class="secondary" onclick="previewVideo()">Preview scenes</button><button class="primary" style="width:auto;margin:0" onclick="exportVideo()">Create video (WebM)</button></div>
 <div id="videoStatus" class="status" aria-live="polite"></div>
-<p class="small">Free browser export creates a vertical WebM video. MP4 conversion and automatic AI-generated images/footage are not included yet. On some phones, video recording may require Chrome and available device storage.</p>
+<p class="small">Free browser export creates a vertical WebM video with your selected photos, title, Bible reference and on-screen narration captions. Add an audio file above if you want sound included. MP4 conversion and automatic AI-generated images/footage are not included yet. On some phones, video recording may require Chrome and available device storage.</p>
 </section>
-<section class="panel"><h2>4. Production roadmap</h2><div class="notice"><b>Available now:</b> English, Hindi and Chhattisgarhi narration-script preparation, on-device voice preview where supported, narration-text download, 30/45/60-second video timing, image fitting without cropping, optional uploaded audio and WebM export. <b>Still in development:</b> natural studio-quality multilingual voice generation, automatic AI visuals and MP4 export. Keep provider API keys on a secure server, never in this public website.</div></section>
+<section class="panel"><h2>4. Production roadmap</h2><div class="notice"><b>Available now:</b> English, Hindi and Chhattisgarhi narration-script preparation, on-device voice preview where supported, narration-text download, 30/45/60-second video timing, image fitting without cropping, optional uploaded audio and WebM export. <b>Still in development:</b> automatic voice recording into the video, natural studio-quality multilingual voice generation, automatic AI visuals and MP4 export. Keep provider API keys on a secure server, never in this public website.</div></section>
 <div class="footer">FAITH VIDEO AI · Independent creative project<br>Check Bible translation permissions, music licences and YouTube synthetic-content disclosure before publishing.</div>
 </main>
 <script>
@@ -89,14 +89,24 @@ function wrapText(text,maxWidth){const words=(text||'').split(/\s+/),lines=[];le
 function drawScene(index){
  const W=canvas.width,H=canvas.height;ctx.fillStyle='#172b36';ctx.fillRect(0,0,W,H);
  const item=sceneImages.length?sceneImages[index%sceneImages.length]:null;
- if(item){const iw=item.img.width,ih=item.img.height;const bgScale=Math.max(W/iw,H/ih),bgW=iw*bgScale,bgH=ih*bgScale;ctx.save();ctx.filter='blur(24px) brightness(.48)';ctx.drawImage(item.img,(W-bgW)/2,(H-bgH)/2,bgW,bgH);ctx.restore();const scale=Math.min(W/iw,H/ih),dw=iw*scale,dh=ih*scale;ctx.drawImage(item.img,(W-dw)/2,(H-dh)/2,dw,dh)}
- else {const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#183541');g.addColorStop(1,'#7a6848');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#e7d5ae';ctx.font='bold 44px sans-serif';ctx.textAlign='center';ctx.fillText('FAITH  •  HOPE  •  LOVE',W/2,H/2)}
- const overlay=ctx.createLinearGradient(0,H*.48,0,H);overlay.addColorStop(0,'rgba(0,0,0,0)');overlay.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=overlay;ctx.fillRect(0,0,W,H);
+ if(item){
+  const iw=item.img.width,ih=item.img.height;
+  const bgScale=Math.max(W/iw,H/ih),bgW=iw*bgScale,bgH=ih*bgScale;
+  ctx.save();ctx.filter='blur(22px) brightness(.42)';ctx.drawImage(item.img,(W-bgW)/2,(H-bgH)/2,bgW,bgH);ctx.restore();
+  const scale=Math.min(W/iw,H/ih),dw=iw*scale,dh=ih*scale;
+  ctx.drawImage(item.img,(W-dw)/2,(H-dh)/2,dw,dh);
+ } else {const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#183541');g.addColorStop(1,'#7a6848');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+ const overlay=ctx.createLinearGradient(0,H*.45,0,H);overlay.addColorStop(0,'rgba(0,0,0,0)');overlay.addColorStop(.45,'rgba(0,0,0,.25)');overlay.addColorStop(1,'rgba(0,0,0,.86)');ctx.fillStyle=overlay;ctx.fillRect(0,0,W,H);
  const title=document.getElementById('videoTitle').value.trim()||document.getElementById('topic').value.trim()||'A message of hope',verse=document.getElementById('verseRef').value.trim();
- ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 48px sans-serif';let y=H*.70;
- wrapText(title, W-90).slice(0,3).forEach(line=>{ctx.fillText(line,W/2,y);y+=60});
- if(verse){ctx.font='30px sans-serif';ctx.fillStyle='#f1d9a6';ctx.fillText(verse,W/2,y+18)}
- ctx.font='26px sans-serif';ctx.fillStyle='#fff';ctx.fillText('FAITH VIDEO AI',W/2,H-70);
+ const lang=document.getElementById('videoLang').value,full=(document.getElementById('videoNarration').value||'').trim();
+ const segments=full.split(/(?<=[.!?।])\s+/).filter(Boolean),caption=segments.length?segments[Math.min(segments.length-1,Math.floor(index*segments.length/Math.max(1,sceneImages.length||3)))]:({en:'Faith • Hope • Love',hi:'विश्वास • आशा • प्रेम',cg:'बिसवास • आस • मया'}[lang]);
+ ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';let y=H*.62;
+ wrapText(title,W-90).slice(0,2).forEach(line=>{ctx.fillText(line,W/2,y);y+=54});
+ if(verse){ctx.font='27px sans-serif';ctx.fillStyle='#f1d9a6';ctx.fillText(verse,W/2,y+10);y+=42}
+ ctx.font='30px sans-serif';ctx.fillStyle='#fff';
+ const captionLines=wrapText(caption,W-100).slice(0,4);let cy=Math.max(y+38,H*.79);
+ captionLines.forEach(line=>{ctx.fillText(line,W/2,cy);cy+=40});
+ ctx.font='24px sans-serif';ctx.fillStyle='#fff';ctx.fillText('FAITH VIDEO AI',W/2,H-42);
 }
 function prepareVideoNarration(){
  const lang=document.getElementById('videoLang').value;
@@ -126,13 +136,13 @@ function downloadVideoNarration(){
  if(!value){prepareVideoNarration()}
  saveTextFile('faith-video-ai-'+document.getElementById('videoLang').value+'-narration.txt',document.getElementById('videoNarration').value);
 }
-function previewVideo(){if(previewTimer)clearInterval(previewTimer);const count=Math.max(1,sceneImages.length||3),sceneMs=Math.max(4000,Math.floor(Number(document.getElementById('videoDuration').value||45)*1000/count));let i=0;drawScene(0);previewTimer=setInterval(()=>{i=(i+1)%count;drawScene(i)},sceneMs);document.getElementById('videoStatus').textContent='Previewing scenes. Tap Create video to export.'}
+function previewVideo(){if(previewTimer)clearInterval(previewTimer);const count=Math.max(1,sceneImages.length||3),sceneMs=Math.floor(Number(document.getElementById('videoDuration').value||45)*1000/count);let i=0;drawScene(0);previewTimer=setInterval(()=>{i=(i+1)%count;drawScene(i)},sceneMs);document.getElementById('videoStatus').textContent='Previewing scenes. Tap Create video to export.'}
 async function exportVideo(){
  if(!window.MediaRecorder||!canvas.captureStream){document.getElementById('videoStatus').textContent='Video recording is not supported in this browser. Try Chrome on Android.';return}
  if(previewTimer){clearInterval(previewTimer);previewTimer=null}
  const btns=document.querySelectorAll('#videoStudio button');btns.forEach(b=>b.disabled=true);
  try{
-  const count=Math.max(1,sceneImages.length||3),targetMs=Number(document.getElementById('videoDuration').value||45)*1000,sceneMs=Math.max(4000,Math.floor(targetMs/count)),videoStream=canvas.captureStream(24),tracks=[...videoStream.getVideoTracks()];
+  const count=Math.max(1,sceneImages.length||3),targetMs=Number(document.getElementById('videoDuration').value||45)*1000,sceneMs=Math.max(1000,Math.floor(targetMs/count)),videoStream=canvas.captureStream(24),tracks=[...videoStream.getVideoTracks()];
   let audioElement=null,audioStream=null;
   if(audioUrl){
    audioElement=new Audio(audioUrl);audioElement.preload='auto';await new Promise((resolve,reject)=>{audioElement.oncanplaythrough=resolve;audioElement.onerror=reject;audioElement.load()});
